@@ -11,28 +11,7 @@
 // CSS (inlined — injected once into <head>)
 // ---------------------------------------------------------------------------
 const CST_CSS = `
-.cst-toggle-btn {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 1001;
-  width: 36px;
-  height: 36px;
-  background: #1e1e2e;
-  border: 1px solid #45475a;
-  border-radius: 6px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #89b4fa;
-  font-size: 18px;
-  user-select: none;
-  transition: background 0.15s;
-}
-.cst-toggle-btn:hover { background: #313244; }
-
-.cst-panel {
+.ba-cst-panel {
   position: absolute;
   top: 8px;
   left: 8px;
@@ -50,13 +29,13 @@ const CST_CSS = `
   box-shadow: 0 4px 16px rgba(0,0,0,0.5);
   transition: opacity 0.15s, transform 0.15s;
 }
-.cst-panel--hidden {
+.ba-cst-panel--hidden {
   opacity: 0;
   pointer-events: none;
   transform: scale(0.96);
 }
 
-.cst-panel-header {
+.ba-cst-panel-header {
   background: #2a2a3d;
   border-bottom: 1px solid #45475a;
   padding: 0 8px;
@@ -67,13 +46,13 @@ const CST_CSS = `
   flex-shrink: 0;
   user-select: none;
 }
-.cst-panel-title {
+.ba-cst-panel-title {
   color: #cdd6f4;
   font-size: 13px;
   font-weight: 600;
   flex: 1;
 }
-.cst-panel-close {
+.ba-cst-panel-close {
   background: none;
   border: none;
   color: #6c7086;
@@ -82,14 +61,14 @@ const CST_CSS = `
   padding: 0 4px;
   line-height: 1;
 }
-.cst-panel-close:hover { color: #cdd6f4; }
+.ba-cst-panel-close:hover { color: #cdd6f4; }
 
-.cst-panel-toolbar {
+.ba-cst-panel-toolbar {
   padding: 4px 8px;
   border-bottom: 1px solid #45475a;
   flex-shrink: 0;
 }
-.cst-dataset-select {
+.ba-cst-dataset-select {
   width: 100%;
   background: #313244;
   border: 1px solid #45475a;
@@ -100,25 +79,25 @@ const CST_CSS = `
   outline: none;
 }
 
-.cst-panel-body {
+.ba-cst-panel-body {
   flex: 1;
   overflow: hidden;
   position: relative;
 }
 
-.cst-status-msg {
+.ba-cst-status-msg {
   color: #6c7086;
   font-size: 12px;
   text-align: center;
   padding: 20px 8px;
 }
-.cst-error-msg {
+.ba-cst-error-msg {
   color: #f38ba8;
   font-size: 12px;
   text-align: center;
   padding: 12px 8px;
 }
-.cst-retry-btn {
+.ba-cst-retry-btn {
   display: block;
   margin: 6px auto 0;
   background: #313244;
@@ -129,9 +108,9 @@ const CST_CSS = `
   padding: 4px 12px;
   cursor: pointer;
 }
-.cst-retry-btn:hover { background: #45475a; }
+.ba-cst-retry-btn:hover { background: #45475a; }
 
-.cst-resize-handle {
+.ba-cst-resize-handle {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -140,7 +119,7 @@ const CST_CSS = `
   cursor: se-resize;
   z-index: 2;
 }
-.cst-resize-handle::after {
+.ba-cst-resize-handle::after {
   content: '';
   position: absolute;
   right: 3px;
@@ -152,23 +131,23 @@ const CST_CSS = `
 }
 
 /* Virtual-scroll tree */
-.cst-scroller {
+.ba-cst-scroller {
   width: 100%;
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
 }
-.cst-scroller::-webkit-scrollbar { width: 6px; }
-.cst-scroller::-webkit-scrollbar-track { background: transparent; }
-.cst-scroller::-webkit-scrollbar-thumb { background: #45475a; border-radius: 3px; }
+.ba-cst-scroller::-webkit-scrollbar { width: 6px; }
+.ba-cst-scroller::-webkit-scrollbar-track { background: transparent; }
+.ba-cst-scroller::-webkit-scrollbar-thumb { background: #45475a; border-radius: 3px; }
 
-.cst-row-container {
+.ba-cst-row-container {
   position: relative;
   width: 100%;
 }
 
-.cst-row {
+.ba-cst-row {
   position: absolute;
   left: 0;
   right: 0;
@@ -179,15 +158,15 @@ const CST_CSS = `
   box-sizing: border-box;
   cursor: default;
 }
-.cst-row:hover { background: #313244; }
-.cst-row--selected { background: #45475a !important; }
-.cst-row--info { opacity: 0.65; }
+.ba-cst-row:hover { background: #313244; }
+.ba-cst-row--selected { background: #45475a !important; }
+.ba-cst-row--info { opacity: 0.65; }
 
-.cst-indent {
+.ba-cst-indent {
   display: inline-block;
   flex-shrink: 0;
 }
-.cst-expand-icon {
+.ba-cst-expand-icon {
   width: 16px;
   flex-shrink: 0;
   text-align: center;
@@ -196,9 +175,9 @@ const CST_CSS = `
   cursor: pointer;
   user-select: none;
 }
-.cst-expand-icon--leaf { color: transparent; cursor: default; }
+.ba-cst-expand-icon--leaf { color: transparent; cursor: default; }
 
-.cst-checkbox {
+.ba-cst-checkbox {
   flex-shrink: 0;
   width: 14px;
   height: 14px;
@@ -207,13 +186,13 @@ const CST_CSS = `
   accent-color: #89b4fa;
 }
 
-.cst-node-icon {
+.ba-cst-node-icon {
   flex-shrink: 0;
   font-size: 12px;
   margin-right: 3px;
 }
 
-.cst-node-name {
+.ba-cst-node-name {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -221,9 +200,9 @@ const CST_CSS = `
   color: #cdd6f4;
   font-size: 12px;
 }
-.cst-node-name--info { color: #6c7086; font-style: italic; }
+.ba-cst-node-name--info { color: #6c7086; font-style: italic; }
 
-.cst-zoom-btn {
+.ba-cst-zoom-btn {
   flex-shrink: 0;
   background: none;
   border: none;
@@ -234,9 +213,9 @@ const CST_CSS = `
   opacity: 0;
   transition: opacity 0.1s;
 }
-.cst-row:hover .cst-zoom-btn { opacity: 1; }
-.cst-zoom-btn:hover { color: #89b4fa; }
-.cst-zoom-btn--disabled { opacity: 0 !important; cursor: default; pointer-events: none; }
+.ba-cst-row:hover .ba-cst-zoom-btn { opacity: 1; }
+.ba-cst-zoom-btn:hover { color: #89b4fa; }
+.ba-cst-zoom-btn--disabled { opacity: 0 !important; cursor: default; pointer-events: none; }
 `;
 
 // ---------------------------------------------------------------------------
@@ -250,6 +229,7 @@ const _CST_ZH = (function () {
 
 const _CST_STRINGS = {
     zh: {
+        toggle_btn_title: '显示场景树',
         no_dataset:       '暂无数据集',
         loading_tree:     '正在加载场景树...',
         load_failed:      '加载失败：',
@@ -259,6 +239,7 @@ const _CST_STRINGS = {
         switch_failed:    '数据集切换失败：',
     },
     en: {
+        toggle_btn_title: 'Scene Tree',
         no_dataset:       'No dataset',
         loading_tree:     'Loading scene tree...',
         load_failed:      'Load failed: ',
@@ -458,11 +439,11 @@ class TreeView {
 
   _createDOM() {
     const scroller = document.createElement('div');
-    scroller.className = 'cst-scroller';
+    scroller.className = 'ba-cst-scroller';
     scroller.addEventListener('scroll', () => this._onScroll());
 
     const rowContainer = document.createElement('div');
-    rowContainer.className = 'cst-row-container';
+    rowContainer.className = 'ba-cst-row-container';
 
     const spacer = document.createElement('div');
     rowContainer.appendChild(spacer);
@@ -495,7 +476,7 @@ class TreeView {
       const { checked, indeterminate } = td.getVisibilityState(node.dbId);
       node.checked       = checked;
       node.indeterminate = indeterminate;
-      const cb = el.querySelector('.cst-checkbox');
+      const cb = el.querySelector('.ba-cst-checkbox');
       if (cb) {
         cb.checked       = checked;
         cb.indeterminate = indeterminate;
@@ -656,13 +637,13 @@ class TreeView {
   _getOrCreateRow() {
     if (this._rowPool.length) return this._rowPool.pop();
     const el = document.createElement('div');
-    el.className = 'cst-row';
+    el.className = 'ba-cst-row';
 
     const indent    = document.createElement('span');
-    indent.className = 'cst-indent';
+    indent.className = 'ba-cst-indent';
 
     const expandIcon = document.createElement('span');
-    expandIcon.className = 'cst-expand-icon';
+    expandIcon.className = 'ba-cst-expand-icon';
     expandIcon.addEventListener('click', (e) => {
       e.stopPropagation();
       const idx = parseInt(el.dataset.index, 10);
@@ -674,7 +655,7 @@ class TreeView {
 
     const checkbox = document.createElement('input');
     checkbox.type      = 'checkbox';
-    checkbox.className = 'cst-checkbox';
+    checkbox.className = 'ba-cst-checkbox';
     checkbox.addEventListener('click', (e) => {
       e.stopPropagation();
       const idx  = parseInt(el.dataset.index, 10);
@@ -687,10 +668,10 @@ class TreeView {
     });
 
     const nodeIcon = document.createElement('span');
-    nodeIcon.className = 'cst-node-icon';
+    nodeIcon.className = 'ba-cst-node-icon';
 
     const nodeName = document.createElement('span');
-    nodeName.className = 'cst-node-name';
+    nodeName.className = 'ba-cst-node-name';
     // Use a short timer so that dblclick can cancel the pending single-click
     // action before it fires (avoids triggering _selectNode twice on dblclick).
     let _clickTimer = null;
@@ -714,7 +695,7 @@ class TreeView {
     });
 
     const zoomBtn = document.createElement('button');
-    zoomBtn.className   = 'cst-zoom-btn';
+    zoomBtn.className   = 'ba-cst-zoom-btn';
     zoomBtn.textContent = '⊙';
     zoomBtn.title       = '缩放到此节点（双击节点名称也可缩放）';
     zoomBtn.addEventListener('click', (e) => {
@@ -738,41 +719,41 @@ class TreeView {
     el.dataset.index = index;
     el.style.top     = index * ROW_HEIGHT + 'px';
 
-    el.classList.toggle('cst-row--selected', node.dbId === this._selectedDbId);
-    el.classList.toggle('cst-row--info', node.isInfoNode);
+    el.classList.toggle('ba-cst-row--selected', node.dbId === this._selectedDbId);
+    el.classList.toggle('ba-cst-row--info', node.isInfoNode);
 
     // indent
-    const indent = el.querySelector('.cst-indent');
+    const indent = el.querySelector('.ba-cst-indent');
     indent.style.width = (node.depth * INDENT_WIDTH) + 'px';
 
     // expand icon
-    const expandIcon = el.querySelector('.cst-expand-icon');
+    const expandIcon = el.querySelector('.ba-cst-expand-icon');
     if (node.hasChildren) {
-      expandIcon.classList.remove('cst-expand-icon--leaf');
+      expandIcon.classList.remove('ba-cst-expand-icon--leaf');
       expandIcon.textContent = node.expanded ? '▼' : '▶';
     } else {
-      expandIcon.classList.add('cst-expand-icon--leaf');
+      expandIcon.classList.add('ba-cst-expand-icon--leaf');
       expandIcon.textContent = '▶';
     }
 
     // checkbox
-    const checkbox = el.querySelector('.cst-checkbox');
+    const checkbox = el.querySelector('.ba-cst-checkbox');
     checkbox.checked       = node.checked;
     checkbox.indeterminate = node.indeterminate;
 
     // node icon
-    const nodeIcon = el.querySelector('.cst-node-icon');
+    const nodeIcon = el.querySelector('.ba-cst-node-icon');
     nodeIcon.textContent = TYPE_ICONS[node.type] || '';
 
     // node name
-    const nodeName = el.querySelector('.cst-node-name');
+    const nodeName = el.querySelector('.ba-cst-node-name');
     nodeName.textContent = node.name;
     nodeName.title       = node.name;
-    nodeName.classList.toggle('cst-node-name--info', node.isInfoNode);
+    nodeName.classList.toggle('ba-cst-node-name--info', node.isInfoNode);
 
     // zoom button
-    const zoomBtn = el.querySelector('.cst-zoom-btn');
-    zoomBtn.classList.toggle('cst-zoom-btn--disabled', !node.hasBBox);
+    const zoomBtn = el.querySelector('.ba-cst-zoom-btn');
+    zoomBtn.classList.toggle('ba-cst-zoom-btn--disabled', !node.hasBBox);
   }
 
   _recycleRow(el) {
@@ -784,14 +765,14 @@ class TreeView {
     // Toggle selection: clicking the already-selected node deselects it
     if (this._selectedDbId === node.dbId) {
       this._selectedDbId = -1;
-      el.classList.remove('cst-row--selected');
+      el.classList.remove('ba-cst-row--selected');
       this._sceneTree._onNodeDeselect(this._tilesetData);
       return;
     }
     // Deselect previous
-    this._renderedRows.forEach((rowEl) => rowEl.classList.remove('cst-row--selected'));
+    this._renderedRows.forEach((rowEl) => rowEl.classList.remove('ba-cst-row--selected'));
     this._selectedDbId = node.dbId;
-    el.classList.add('cst-row--selected');
+    el.classList.add('ba-cst-row--selected');
     this._sceneTree._onNodeClick(this._tilesetData, node.dbId, node.name);
   }
 
@@ -813,14 +794,15 @@ class TreeView {
 // PanelUI — floating panel DOM management
 // ---------------------------------------------------------------------------
 class PanelUI {
-  constructor(sceneTree, container) {
+  constructor(sceneTree, container, cesiumUI) {
     this._sceneTree  = sceneTree;
     this._container  = container;
+    this._cesiumUI   = cesiumUI;
     this._isExpanded = false;
     this._treeView   = null;
     this._retryTilesetData = null;
 
-    this._toggleBtn  = null;
+    this._btnHandle  = null;
     this._panel      = null;
     this._header     = null;
     this._title      = null;
@@ -828,6 +810,7 @@ class PanelUI {
     this._select     = null;
     this._body       = null;
     this._resizeHandle = null;
+    this._userMoved  = false;
 
     this._createDOM();
     this._setupDrag();
@@ -835,37 +818,34 @@ class PanelUI {
   }
 
   _createDOM() {
-    const container = this._container;
-
-    // Toggle button (collapsed state)
-    const toggleBtn = document.createElement('div');
-    toggleBtn.className   = 'cst-toggle-btn';
-    toggleBtn.textContent = '🌲';
-    toggleBtn.title       = '显示场景树';
-    toggleBtn.addEventListener('click', () => this._onToggleBtnClick());
-    container.appendChild(toggleBtn);
-    this._toggleBtn = toggleBtn;
+    // Register button in cesiumUI toolbar
+    this._btnHandle = this._cesiumUI.register({
+      id:      'scene-tree',
+      icon:    '🌲',
+      title:   _cstt('toggle_btn_title'),
+      onClick: () => this._onToggleBtnClick()
+    });
 
     // Panel (expanded state, hidden initially)
     const panel = document.createElement('div');
-    panel.className = 'cst-panel cst-panel--hidden';
-    container.appendChild(panel);
+    panel.className = 'ba-cst-panel ba-cst-panel--hidden';
+    this._container.appendChild(panel);
     this._panel = panel;
 
     // Header
     const header = document.createElement('div');
-    header.className = 'cst-panel-header';
+    header.className = 'ba-cst-panel-header';
     panel.appendChild(header);
     this._header = header;
 
     const title = document.createElement('span');
-    title.className   = 'cst-panel-title';
+    title.className   = 'ba-cst-panel-title';
     title.textContent = '场景树';
     header.appendChild(title);
     this._title = title;
 
     const closeBtn = document.createElement('button');
-    closeBtn.className   = 'cst-panel-close';
+    closeBtn.className   = 'ba-cst-panel-close';
     closeBtn.textContent = '×';
     closeBtn.title       = '收起';
     closeBtn.addEventListener('click', () => this._onCloseBtnClick());
@@ -874,24 +854,24 @@ class PanelUI {
 
     // Toolbar (dataset selector)
     const toolbar = document.createElement('div');
-    toolbar.className = 'cst-panel-toolbar';
+    toolbar.className = 'ba-cst-panel-toolbar';
     panel.appendChild(toolbar);
 
     const select = document.createElement('select');
-    select.className = 'cst-dataset-select';
+    select.className = 'ba-cst-dataset-select';
     select.addEventListener('change', () => this._onSelectChange());
     toolbar.appendChild(select);
     this._select = select;
 
     // Body (TreeView mount point)
     const body = document.createElement('div');
-    body.className = 'cst-panel-body';
+    body.className = 'ba-cst-panel-body';
     panel.appendChild(body);
     this._body = body;
 
     // Resize handle
     const resizeHandle = document.createElement('div');
-    resizeHandle.className = 'cst-resize-handle';
+    resizeHandle.className = 'ba-cst-resize-handle';
     panel.appendChild(resizeHandle);
     this._resizeHandle = resizeHandle;
   }
@@ -902,6 +882,7 @@ class PanelUI {
     this._header.addEventListener('mousedown', (e) => {
       if (e.target === this._closeBtn) return;
       dragging = true;
+      this._userMoved = true;
       startX   = e.clientX;
       startY   = e.clientY;
       const rect = this._panel.getBoundingClientRect();
@@ -963,8 +944,13 @@ class PanelUI {
   expand() {
     if (this._isExpanded) return;
     this._isExpanded = true;
-    this._toggleBtn.style.display = 'none';
-    this._panel.classList.remove('cst-panel--hidden');
+    this._btnHandle.setActive(true);
+    this._panel.classList.remove('ba-cst-panel--hidden');
+    // Position panel next to toolbar (skip if user already moved it)
+    if (!this._userMoved) {
+      this.reposition();
+    }
+    this._cesiumUI.registerPanel(this._panel);
     // Lazy-create TreeView
     if (!this._treeView) {
       this._treeView = new TreeView(this._body, this._sceneTree);
@@ -974,8 +960,31 @@ class PanelUI {
   collapse() {
     if (!this._isExpanded) return;
     this._isExpanded = false;
-    this._panel.classList.add('cst-panel--hidden');
-    this._toggleBtn.style.display = '';
+    this._panel.classList.add('ba-cst-panel--hidden');
+    this._btnHandle.setActive(false);
+    this._cesiumUI.unregisterPanel(this._panel);
+  }
+
+  /**
+   * Position panel next to toolbar strip, then cascade to avoid overlap.
+   */
+  reposition() {
+    const panel     = this._panel;
+    const stripRect = this._cesiumUI.getStripRect();
+    const cRect     = this._container.getBoundingClientRect();
+
+    let left, top;
+    if (this._cesiumUI.direction === 'vertical') {
+      top  = stripRect.top   - cRect.top;
+      left = stripRect.right - cRect.left + 6;
+    } else {
+      top  = stripRect.bottom - cRect.top  + 6;
+      left = stripRect.left   - cRect.left;
+    }
+
+    const pos = this._cesiumUI.findFreePosition(left, top, panel);
+    panel.style.left = pos.left + 'px';
+    panel.style.top  = pos.top  + 'px';
   }
 
   updateDropdown(tilesetDataList, activeTilesetData) {
@@ -1010,7 +1019,7 @@ class PanelUI {
   showLoading() {
     this._clearBody();
     const msg = document.createElement('div');
-    msg.className   = 'cst-status-msg';
+    msg.className   = 'ba-cst-status-msg';
     msg.textContent = _cstt('loading_tree');
     this._body.appendChild(msg);
   }
@@ -1018,7 +1027,7 @@ class PanelUI {
   showStatus(message) {
     this._clearBody();
     const msg = document.createElement('div');
-    msg.className   = 'cst-status-msg';
+    msg.className   = 'ba-cst-status-msg';
     msg.textContent = message;
     this._body.appendChild(msg);
   }
@@ -1027,12 +1036,12 @@ class PanelUI {
     this._clearBody();
     this._retryTilesetData = retryTilesetData;
     const errDiv = document.createElement('div');
-    errDiv.className   = 'cst-error-msg';
+    errDiv.className   = 'ba-cst-error-msg';
     errDiv.textContent = message;
     this._body.appendChild(errDiv);
 
     const retryBtn = document.createElement('button');
-    retryBtn.className   = 'cst-retry-btn';
+    retryBtn.className   = 'ba-cst-retry-btn';
     retryBtn.textContent = _cstt('retry');
     retryBtn.addEventListener('click', () => {
       if (this._retryTilesetData) {
@@ -1068,8 +1077,12 @@ class PanelUI {
   }
 
   _onToggleBtnClick() {
-    this.expand();
-    this._sceneTree._onPanelExpanded();
+    if (this._isExpanded) {
+      this.collapse();
+    } else {
+      this.expand();
+      this._sceneTree._onPanelExpanded();
+    }
   }
 
   _onCloseBtnClick() {
@@ -1086,9 +1099,7 @@ class PanelUI {
 
   destroy() {
     if (this._treeView) this._treeView.destroy();
-    if (this._toggleBtn && this._toggleBtn.parentNode) {
-      this._toggleBtn.parentNode.removeChild(this._toggleBtn);
-    }
+    if (this._btnHandle) this._btnHandle.remove();
     if (this._panel && this._panel.parentNode) {
       this._panel.parentNode.removeChild(this._panel);
     }
@@ -1117,6 +1128,10 @@ class SceneTree {
   }
 
   _init() {
+    if (typeof CesiumUIMixin !== 'function' && !this._viewer.cesiumUI) {
+      console.error('[cesium-scene-tree] @bimangle/cesium-ui is required. Please include it before cesium-scene-tree.');
+      return;
+    }
     _injectCSS();
 
     // Ensure viewer.container is position:relative for absolute children
@@ -1125,7 +1140,9 @@ class SceneTree {
       containerStyle.position = 'relative';
     }
 
-    this._panelUI = new PanelUI(this, this._viewer.container);
+    // Ensure cesiumUI is initialized
+    CesiumUIMixin(this._viewer);
+    this._panelUI = new PanelUI(this, this._viewer.container, this._viewer.cesiumUI);
 
     const primitives = this._viewer.scene.primitives;
     if (primitives.primitiveAdded) {
@@ -1473,14 +1490,14 @@ class SceneTree {
 
     // Mark the row element as selected (it may have just been rendered)
     const rowEl = tv._renderedRows.get(idx);
-    if (rowEl) rowEl.classList.add('cst-row--selected');
+    if (rowEl) rowEl.classList.add('ba-cst-row--selected');
   }
 
   // Clears the current tree selection without triggering infoAccessor.
   _clearTreeSelection() {
     const tv = this._panelUI && this._panelUI._treeView;
     if (!tv || tv._selectedDbId < 0) return;
-    tv._renderedRows.forEach((el) => el.classList.remove('cst-row--selected'));
+    tv._renderedRows.forEach((el) => el.classList.remove('ba-cst-row--selected'));
     tv._selectedDbId = -1;
   }
 
@@ -1521,7 +1538,7 @@ function SceneTreeMixin(viewer, options) {
 // Utility helpers
 // ---------------------------------------------------------------------------
 function _injectCSS() {
-  const id = 'cst-styles';
+  const id = 'ba-cst-styles';
   if (document.getElementById(id)) return;
   const style = document.createElement('style');
   style.id          = id;

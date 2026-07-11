@@ -248,6 +248,45 @@ The loaded 3D Tiles must include a valid `info/index.json` file in BimAngle form
 
 ---
 
+## CSS Class Reference / CSS 命名规范
+
+All CSS classes use the `ba-cst-` prefix (`ba` = BimAngle, `cst` = cesium-scene-tree).  
+所有 CSS 类名采用 `ba-cst-` 前缀（`ba` = BimAngle，`cst` = cesium-scene-tree）。
+
+> ⚠️ **v2.0.0 Breaking Change**: All class names were renamed from the `cst-` prefix to `ba-cst-`. If your project overrides any `cst-*` styles with external CSS, those rules must be updated.  
+> **v2.0.0 破坏性变更**：所有类名由 `cst-` 前缀统一更名为 `ba-cst-`。如有外部 CSS 引用 `cst-*` 类名，需同步更新。
+
+| Class / 类名 | Purpose / 用途 |
+|-------------|---------------|
+| `.ba-cst-panel` | Scene tree floating panel / 场景树浮动面板 |
+| `.ba-cst-panel--hidden` | Panel hidden state / 面板隐藏态 |
+| `.ba-cst-panel-header` | Panel title bar (draggable) / 面板标题栏（可拖拽） |
+| `.ba-cst-panel-title` | Title text / 标题文字 |
+| `.ba-cst-panel-close` | Panel close button / 面板关闭按钮 |
+| `.ba-cst-panel-toolbar` | Panel toolbar area (dataset selector) / 面板工具栏（数据集选择器） |
+| `.ba-cst-dataset-select` | Dataset dropdown selector / 数据集下拉选择框 |
+| `.ba-cst-panel-body` | Panel content area / 面板内容区 |
+| `.ba-cst-status-msg` | Status message (loading, empty, etc.) / 状态提示（加载中、无数据等） |
+| `.ba-cst-error-msg` | Error message / 错误提示 |
+| `.ba-cst-retry-btn` | Retry button / 重试按钮 |
+| `.ba-cst-resize-handle` | Resize drag handle (bottom-right) / 调整大小句柄（右下角） |
+| `.ba-cst-scroller` | Virtual-scroll container / 虚拟滚动容器 |
+| `.ba-cst-row-container` | Absolute-positioned row wrapper / 绝对定位行容器 |
+| `.ba-cst-row` | Single tree row / 单条树行 |
+| `.ba-cst-row--selected` | Selected row state / 选中行 |
+| `.ba-cst-row--info` | Info node row (dimmed) / Info 节点行（半透明） |
+| `.ba-cst-indent` | Indentation spacer / 缩进占位 |
+| `.ba-cst-expand-icon` | Expand/collapse icon / 展开收起图标 |
+| `.ba-cst-expand-icon--leaf` | Leaf node icon (invisible) / 叶节点图标（不可见） |
+| `.ba-cst-checkbox` | Visibility checkbox / 可见性复选框 |
+| `.ba-cst-node-icon` | Node type icon / 节点类型图标 |
+| `.ba-cst-node-name` | Node name label / 节点名称 |
+| `.ba-cst-node-name--info` | Info node name style / Info 节点名称样式 |
+| `.ba-cst-zoom-btn` | Zoom-to-node button (hover visible) / 缩放定位按钮（悬停显示） |
+| `.ba-cst-zoom-btn--disabled` | Disabled zoom button / 禁用的缩放按钮 |
+
+---
+
 ## Build / 构建
 
 ```bash

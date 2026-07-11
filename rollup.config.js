@@ -7,8 +7,8 @@ export default {
     file: 'dist/cesium-scene-tree.js',
     format: 'iife',
     name: 'CesiumSceneTree',
-    globals: { cesium: 'Cesium' }
+    globals: { cesium: 'Cesium', '@bimangle/cesium-ui': 'CesiumUI' }
   },
-  external: ['cesium'],
+  external: ['cesium', '@bimangle/cesium-ui'],
   plugins: [resolve(), commonjs()]
 };

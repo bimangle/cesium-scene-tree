@@ -1,6 +1,6 @@
 {
   "name": "@bimangle/cesium-scene-tree",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "A Cesium plugin providing a scene tree panel for BimAngle-exported 3D Tiles datasets.",
   "main": "dist/cesium-scene-tree.js",
   "module": "src/cesium-scene-tree.js",
@@ -14,6 +14,9 @@
   "publishConfig": { "access": "public" },
   "peerDependencies": {
     "cesium": "^1.110.0"
+  },
+  "dependencies": {
+    "@bimangle/cesium-ui": "file:../cesium-ui"
   },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^22.0.2",
