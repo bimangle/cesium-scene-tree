@@ -1,7 +1,7 @@
 # cesium-scene-tree 技术设计文档
 
-**版本**：1.2  
-**日期**：2026-07  
+**版本**：2.1.5  
+**日期**：2026-08  
 **状态**：已实现
 
 ---
@@ -90,7 +90,7 @@ class SceneTree {
   _scanExistingPrimitives()          // 初始化时扫描已有 tileset
   _onPrimitiveAdded(primitive)
   _onPrimitiveRemoved(primitive)
-  _tryAddTileset(tileset)            // 检查 asset.extras.engine.info，注册
+  _tryAddTileset(tileset)            // 检查所有 tileset，设置 hasSceneTree 标志后注册
   _removeTileset(tileset)
   _selectTileset(tileset)            // 切换活跃 tileset（触发加载/渲染）
   _loadAndRender(tilesetData)        // fetch index.json → 渲染树
@@ -111,7 +111,7 @@ class SceneTree {
 ```javascript
 class TilesetData {
   tileset          // Cesium3DTileset 引用
-  label            // 下拉显示名称（URL 文件名，加载后替换为 db 中的名称）
+  label            // 下拉显示名称：优先取 asset.extras.title；否则取 URL 最后路径段（若为 tileset.json 则取上一级段或域名）；index.json 加载成功后替换为根节点名称
 
   // index.json 加载状态
   db               // 解析后的 db 对象（null = 未加载）
@@ -125,6 +125,7 @@ class TilesetData {
   // 树 UI 状态（跨数据集切换持久化）
   expandedDbIds    // Set<dbId>，记录用户展开过的节点
   showInfoNodes    // boolean，是否显示信息节点（默认 false）
+  hasSceneTree     // boolean，tileset.asset?.extras?.engine?.info === true 时为 true
 
   // 显隐状态
   hiddenDbIds      // Set<dbId>
@@ -183,6 +184,11 @@ class PanelUI {
   _title           // span.cst-panel-title
   _closeBtn        // button.cst-panel-close
   _select          // select.cst-dataset-select
+  _configBtn       // button.ba-cst-config-btn（⚙ 配置按钮）
+  _configPanel     // div.ba-cst-config-panel（右侧弹出配置面板）
+  _msseSlider      // input[type=range]（maximumScreenSpaceError 滑动条，1~32）
+  _msseValue       // span（当前值数字显示）
+  _activeTilesetData // 当前选中的 TilesetData，配置面板读写参数时使用
   _body            // div.cst-panel-body（TreeView 挂载点）
   _resizeHandle    // div.cst-resize-handle
 
@@ -191,11 +197,15 @@ class PanelUI {
   constructor(sceneTree, container)
 
   expand()
-  collapse()
-  updateDropdown(tilesetDataList, activeTilesetData)
+  collapse()                          // 同时关闭配置面板
+  updateDropdown(tilesetDataList, activeTilesetData)  // 存储 _activeTilesetData，刷新配置面板
   showLoading()
   showError(message)
   showTree(tilesetData)       // 通知 TreeView 渲染指定 TilesetData
+  _toggleConfigPanel()        // 切换配置面板显隐（⚙ 按钮和面板 × 按钮共用）
+  _onMsseChange()             // 滑动条 input 事件 → 更新 tileset.maximumScreenSpaceError
+  _onMcobChange()             // 下拉框 change 事件 → 更新 tileset.maximumCacheOverflowBytes
+  _updateConfigPanel()        // 从当前 tileset 读取参数值刷新控件
 
   _createDOM()
   _setupDrag()                // mousedown on _header → mousemove/mouseup on document
@@ -217,9 +227,18 @@ viewer.container（position:relative）
         │     ├── span.cst-panel-title   "场景树"
         │     └── button.cst-panel-close "×"
         ├── div.cst-panel-toolbar
-        │     └── select.cst-dataset-select
+        │     ├── select.cst-dataset-select
+        │     └── button.ba-cst-config-btn "⚙"
         ├── div.cst-panel-body    ← TreeView 挂载点（overflow:hidden; flex:1）
         │     └── [TreeView DOM]
+        ├── div.ba-cst-config-panel ← 配置面板（position:absolute; left:100%）
+        │     ├── div.ba-cst-config-panel-header
+        │     │     ├── div.ba-cst-config-panel-title
+        │     │     └── button.ba-cst-config-panel-close "×"
+        │     ├── div.ba-cst-config-item  [maximumScreenSpaceError]
+        │     │     └── [label + range slider + value span]
+        │     └── div.ba-cst-config-item  [maximumCacheOverflowBytes]
+        │           └── [label + select]
         └── div.cst-resize-handle ← 右下角（position:absolute; cursor:se-resize）
 ```
 
@@ -250,11 +269,12 @@ class TreeView {
   // DOM 行复用
   _renderedRows          // Map<index, HTMLElement>，当前视口内已渲染的行
   _rowPool               // HTMLElement[]，回收备用行池
+  _resizeObserver        // ResizeObserver，监听 _scroller 尺寸变化 → RAF 触发 _renderViewport
 
   constructor(container, sceneTree)
 
   render(tilesetData)          // 切换数据集，重建 flatList，触发全量渲染
-  refreshVisibleRows()         // 重算视口内所有行的 checkbox 状态（显隐操作后调用）
+  refreshVisibleRows()         // 刷新 flatList 中所有节点的 checkbox 数据，再将变化写入当前已渲染的 DOM 行（显隐操作后调用）
 
   _buildFlatList(tilesetData)  // 根据 expandedDbIds 构建初始 flatList（DFS）
   _makeVirtualNode(dbId, depth)// 构造 VirtualNode 对象
@@ -647,15 +667,21 @@ _tryAddTileset(tileset) {
   if (this._tilesetDataMap.has(tileset)) return;
 
   const check = () => {
-    if (tileset.asset?.extras?.engine?.info !== true) return;
+    if (this._tilesetDataMap.has(tileset)) return;
 
     const data = new TilesetData(tileset);
+    // 所有 Cesium3DTileset 均加入管理；仅 BimAngle 数据集才有场景树
+    data.hasSceneTree = tileset.asset?.extras?.engine?.info === true;
 
-    // 注册 tileLoad / tileUnload 事件
-    const onLoad   = tile => this._processTileFeatures(tile, f => data.onFeatureLoad(f));
-    const onUnload = tile => this._processTileFeatures(tile, f => data.onFeatureUnload(f));
-    tileset.tileLoad.addEventListener(onLoad);
-    tileset.tileUnload.addEventListener(onUnload);
+    if (data.hasSceneTree) {
+      // 仅 BimAngle 数据集需要 feature 可见性管理
+      const onLoad   = tile => this._processTileFeatures(tile, f => data.onFeatureLoad(f));
+      const onUnload = tile => this._processTileFeatures(tile, f => data.onFeatureUnload(f));
+      tileset.tileLoad.addEventListener(onLoad);
+      tileset.tileUnload.addEventListener(onUnload);
+      data._onLoadBind   = onLoad;
+      data._onUnloadBind = onUnload;
+    }
 
     this._tilesetDataMap.set(tileset, data);
     this._panelUI.updateDropdown(
@@ -676,7 +702,30 @@ _tryAddTileset(tileset) {
 }
 ```
 
-### 6.2 feature 遍历（复用 cesium-info-accessor 方案）
+### 6.2 _loadAndRender 判断逻辑
+
+```javascript
+async _loadAndRender(tilesetData) {
+  // 普通 3D Tiles：无场景树，直接显示提示
+  if (!tilesetData.hasSceneTree) {
+    this._panelUI.showStatus('该数据集不含场景树信息');
+    return;
+  }
+  // BimAngle 数据集：正常 fetch index.json 并渲染树
+  if (tilesetData.indexLoaded) { ... }
+  ...
+}
+```
+
+### 6.3 配置面板交互逻辑
+
+- **打开/关闭**：`_toggleConfigPanel()` 切换 `ba-cst-config-panel--hidden` CSS 类，同时切换配置按钮的激活样式；配置面板右上角 × 按钮也调用同一方法
+- **参数刷新**：每次 `updateDropdown` 调用时执行 `_updateConfigPanel()`，从 tileset 读取 `maximumScreenSpaceError`（就近取整到 1~32）和 `maximumCacheOverflowBytes`（选中最接近的预设档位）
+- **实时更新**：滑动条 `input` 事件 → `_onMsseChange()`；下拉框 `change` 事件 → `_onMcobChange()`，均直接写入 tileset 属性
+- **`maximumCacheOverflowBytes` 预设档位**：0.5 GB（536870912，默认）/ 1.0 GB / 2.0 GB / 不限制（Number.MAX_VALUE）
+- **随面板关闭**：`collapse()` 中重置配置面板为隐藏状态
+
+### 6.4 feature 遍历（复用 cesium-info-accessor 方案）
 
 ```javascript
 _processTileFeatures(tile, callback) {
@@ -952,7 +1001,8 @@ viewer.extend(SceneTreeMixin, {
   // showInfoNodes: true  // 取消注释可显示信息节点
 });
 
-// 加载 3D Tiles（自动检测 engine.info 标志）
+// 加载 3D Tiles（所有 Cesium3DTileset 均自动加入场景树面板；
+// BimAngle 数据集自动加载场景树，其他数据集显示"无场景树信息"提示）
 Cesium.Cesium3DTileset.fromUrl('/data/tileset.json')
   .then(ts => viewer.scene.primitives.add(ts));
 

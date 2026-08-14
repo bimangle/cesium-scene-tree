@@ -299,6 +299,21 @@ npm run build
 
 ## Changelog
 
+### v2.1.5
+- **Bug fix**: 修复 tileset URL 为 `./tileset.json` 等相对路径时下拉框显示 `.` 或 `..` 的问题
+
+### v2.1.4
+- **Improvement**: 优化数据集下拉框名称规则：优先用 `asset.extras.title`，其次取 URL 上一级路径段（文件名为 `tileset.json` 时）
+
+### v2.1.3
+- **Bug fix**: 修复数据集无场景树信息时「无场景树」提示文字被 `_scroller` 遮盖不可见的问题
+
+### v2.1.2
+- **Bug fix**: 修复手动调整面板大小后虚拟滚动不自动补充渲染新增可视行的问题（`ResizeObserver` + RAF）
+
+### v2.1.1
+- **Bug fix**: 修复虚拟滚动场景下，取消勾选父节点后向下滚动时子节点勾选框状态未同步的问题
+
 ### v1.0.0
 - Initial release
 - Virtual-scrolling scene tree panel with drag/resize support

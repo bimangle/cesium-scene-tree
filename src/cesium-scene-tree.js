@@ -1,6 +1,6 @@
 /*!
- * cesium-scene-tree v1.0.0
- * Copyright 2024-2026 BimAngle. All rights reserved.
+ * cesium-scene-tree v2.1.5
+ * Copyright 2017-2026 BimAngle. All rights reserved.
  * License: MIT
  */
 'use strict';
@@ -67,8 +67,72 @@ const CST_CSS = `
   padding: 4px 8px;
   border-bottom: 1px solid #45475a;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 .ba-cst-dataset-select {
+  flex: 1;
+  min-width: 0;
+  background: #313244;
+  border: 1px solid #45475a;
+  border-radius: 4px;
+  color: #cdd6f4;
+  font-size: 12px;
+  padding: 3px 6px;
+  outline: none;
+}
+.ba-cst-config-btn {
+  flex-shrink: 0;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  background: #313244;
+  border: 1px solid #45475a;
+  border-radius: 4px;
+  color: #89b4fa;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0 6px;
+}
+.ba-cst-config-btn:hover { background: #45475a; }
+.ba-cst-config-btn--active { background: #45475a; color: #cdd6f4; }
+
+.ba-cst-config-panel {
+  position: absolute;
+  width: 200px;
+  background: #1e1e2e;
+  border: 1px solid #45475a;
+  border-radius: 6px;
+  padding: 10px 12px;
+  z-index: 1001;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+}
+.ba-cst-config-panel--hidden { display: none; }
+.ba-cst-config-panel-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.ba-cst-config-panel-title {
+  flex: 1;
+  color: #cdd6f4;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ba-cst-config-panel-close {
+  background: none;
+  border: none;
+  color: #6c7086;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.ba-cst-config-panel-close:hover { color: #cdd6f4; }
+.ba-cst-config-item { margin-bottom: 8px; }
+.ba-cst-config-select {
   width: 100%;
   background: #313244;
   border: 1px solid #45475a;
@@ -77,6 +141,28 @@ const CST_CSS = `
   font-size: 12px;
   padding: 3px 6px;
   outline: none;
+}
+.ba-cst-config-label {
+  display: block;
+  color: #a6adc8;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.ba-cst-config-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ba-cst-config-slider {
+  flex: 1;
+  accent-color: #89b4fa;
+}
+.ba-cst-config-value {
+  color: #cdd6f4;
+  font-size: 11px;
+  width: 24px;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .ba-cst-panel-body {
@@ -237,6 +323,10 @@ const _CST_STRINGS = {
         switching_dataset:'正在切换数据集...',
         switch_timeout:   '数据集切换超时，请重试。',
         switch_failed:    '数据集切换失败：',
+        no_scene_tree:    '该数据集不含场景树信息',
+        config_btn_title: '配置参数',
+        msse_label:       '最大屏幕空间误差',
+        mcob_label:       '临时缓冲上限',
     },
     en: {
         toggle_btn_title: 'Scene Tree',
@@ -247,6 +337,10 @@ const _CST_STRINGS = {
         switching_dataset:'Switching dataset...',
         switch_timeout:   'Dataset switch timed out, please try again.',
         switch_failed:    'Dataset switch failed: ',
+        no_scene_tree:    'This dataset has no scene tree info',
+        config_btn_title: 'Settings',
+        msse_label:       'Max Screen Space Error',
+        mcob_label:       'Overflow Cache Limit',
     },
 };
 
@@ -279,6 +373,7 @@ class TilesetData {
     this.children       = new Map();      // Map<dbId, dbId[]>
     this.expandedDbIds  = new Set();
     this.showInfoNodes  = showInfoNodes || false;
+    this.hasSceneTree   = false;
     this.hiddenDbIds    = new Set();
     this.dbIdToFeatures = new Map();      // Map<dbId, Cesium3DTileFeature[]>
 
@@ -453,6 +548,18 @@ class TreeView {
     this._scroller      = scroller;
     this._spacer        = spacer;
     this._rowContainer  = rowContainer;
+
+    // Re-render when the panel is resized so that newly revealed rows
+    // are filled in immediately without requiring any user interaction.
+    this._resizeObserver = new ResizeObserver(() => {
+      if (this._rafPending) return;
+      this._rafPending = true;
+      requestAnimationFrame(() => {
+        this._rafPending = false;
+        this._renderViewport();
+      });
+    });
+    this._resizeObserver.observe(scroller);
   }
 
   // Switch dataset — rebuild flatList and re-render
@@ -466,20 +573,28 @@ class TreeView {
     this._renderViewport();
   }
 
-  // Refresh checkbox state on visible rows (after show/hide operations)
+  // Refresh checkbox state after show/hide operations.
+  // All nodes in flatList are updated so that off-screen nodes reflect
+  // the correct state when they scroll into view; DOM updates are limited
+  // to currently rendered rows only.
   refreshVisibleRows() {
     const td = this._tilesetData;
     if (!td) return;
-    this._renderedRows.forEach((el, index) => {
-      const node = this._flatList[index];
-      if (!node) return;
+    // Sync checked/indeterminate on every node in the flat list (including
+    // those currently outside the viewport).
+    for (const node of this._flatList) {
       const { checked, indeterminate } = td.getVisibilityState(node.dbId);
       node.checked       = checked;
       node.indeterminate = indeterminate;
+    }
+    // Apply to DOM only for the rows that are currently rendered.
+    this._renderedRows.forEach((el, index) => {
+      const node = this._flatList[index];
+      if (!node) return;
       const cb = el.querySelector('.ba-cst-checkbox');
       if (cb) {
-        cb.checked       = checked;
-        cb.indeterminate = indeterminate;
+        cb.checked       = node.checked;
+        cb.indeterminate = node.indeterminate;
       }
     });
   }
@@ -782,6 +897,10 @@ class TreeView {
   }
 
   destroy() {
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
     this._clearAllRows();
     this._rowPool.length = 0;
     if (this._scroller && this._scroller.parentNode) {
@@ -808,6 +927,12 @@ class PanelUI {
     this._title      = null;
     this._closeBtn   = null;
     this._select     = null;
+    this._configBtn  = null;
+    this._configPanel = null;
+    this._msseSlider = null;
+    this._msseValue  = null;
+    this._mcobSelect = null;
+    this._activeTilesetData = null;
     this._body       = null;
     this._resizeHandle = null;
     this._userMoved  = false;
@@ -821,7 +946,7 @@ class PanelUI {
     // Register button in cesiumUI toolbar
     this._btnHandle = this._cesiumUI.register({
       id:      'scene-tree',
-      icon:    '🌲',
+      icon:    '🗂',
       title:   _cstt('toggle_btn_title'),
       onClick: () => this._onToggleBtnClick()
     });
@@ -852,7 +977,7 @@ class PanelUI {
     header.appendChild(closeBtn);
     this._closeBtn = closeBtn;
 
-    // Toolbar (dataset selector)
+    // Toolbar (dataset selector + config button)
     const toolbar = document.createElement('div');
     toolbar.className = 'ba-cst-panel-toolbar';
     panel.appendChild(toolbar);
@@ -862,6 +987,97 @@ class PanelUI {
     select.addEventListener('change', () => this._onSelectChange());
     toolbar.appendChild(select);
     this._select = select;
+
+    const configBtn = document.createElement('button');
+    configBtn.className   = 'ba-cst-config-btn';
+    configBtn.textContent = '⚙';
+    configBtn.title       = _cstt('config_btn_title');
+    configBtn.addEventListener('click', (e) => { e.stopPropagation(); this._toggleConfigPanel(); });
+    toolbar.appendChild(configBtn);
+    this._configBtn = configBtn;
+
+    // Config panel (appears to the right of main panel)
+    const configPanel = document.createElement('div');
+    configPanel.className = 'ba-cst-config-panel ba-cst-config-panel--hidden';
+
+    // Header row: title + close button
+    const configHeader = document.createElement('div');
+    configHeader.className = 'ba-cst-config-panel-header';
+
+    const configTitle = document.createElement('div');
+    configTitle.className   = 'ba-cst-config-panel-title';
+    configTitle.textContent = _cstt('config_btn_title');
+    configHeader.appendChild(configTitle);
+
+    const configCloseBtn = document.createElement('button');
+    configCloseBtn.className   = 'ba-cst-config-panel-close';
+    configCloseBtn.textContent = '×';
+    configCloseBtn.title       = _CST_ZH ? '关闭' : 'Close';
+    configCloseBtn.addEventListener('click', () => this._toggleConfigPanel());
+    configHeader.appendChild(configCloseBtn);
+    configPanel.appendChild(configHeader);
+
+    // maximumScreenSpaceError — slider
+    const msseItem = document.createElement('div');
+    msseItem.className = 'ba-cst-config-item';
+
+    const msseLabel = document.createElement('label');
+    msseLabel.className   = 'ba-cst-config-label';
+    msseLabel.textContent = _cstt('msse_label');
+    msseItem.appendChild(msseLabel);
+
+    const msseRow = document.createElement('div');
+    msseRow.className = 'ba-cst-config-slider-row';
+
+    const msseSlider = document.createElement('input');
+    msseSlider.type      = 'range';
+    msseSlider.min       = '1';
+    msseSlider.max       = '32';
+    msseSlider.step      = '1';
+    msseSlider.className = 'ba-cst-config-slider';
+    msseRow.appendChild(msseSlider);
+
+    const msseValue = document.createElement('span');
+    msseValue.className = 'ba-cst-config-value';
+    msseRow.appendChild(msseValue);
+
+    msseSlider.addEventListener('input', () => this._onMsseChange());
+
+    msseItem.appendChild(msseRow);
+    configPanel.appendChild(msseItem);
+
+    // maximumCacheOverflowBytes — select
+    const mcobItem = document.createElement('div');
+    mcobItem.className = 'ba-cst-config-item';
+
+    const mcobLabel = document.createElement('label');
+    mcobLabel.className   = 'ba-cst-config-label';
+    mcobLabel.textContent = _cstt('mcob_label');
+    mcobItem.appendChild(mcobLabel);
+
+    const mcobSelect = document.createElement('select');
+    mcobSelect.className = 'ba-cst-config-select';
+    const mcobOptions = [
+      { label: '0.5 GB', value: 536870912 },
+      { label: '1.0 GB', value: 1073741824 },
+      { label: '2.0 GB', value: 2147483648 },
+      { label: _CST_ZH ? '不限制' : 'Unlimited', value: Number.MAX_VALUE },
+    ];
+    for (const opt of mcobOptions) {
+      const el = document.createElement('option');
+      el.value       = opt.value;
+      el.textContent = opt.label;
+      mcobSelect.appendChild(el);
+    }
+    mcobSelect.addEventListener('change', () => this._onMcobChange());
+    mcobItem.appendChild(mcobSelect);
+    configPanel.appendChild(mcobItem);
+
+    this._container.appendChild(configPanel);   // 挂到 container，避免被 panel 的 overflow:hidden 裁剪
+    this._configPanel = configPanel;
+    this._msseSlider  = msseSlider;
+    this._msseValue   = msseValue;
+    this._mcobSelect  = mcobSelect;
 
     // Body (TreeView mount point)
     const body = document.createElement('div');
@@ -899,6 +1115,7 @@ class PanelUI {
       this._panel.style.left = startLeft + dx + 'px';
       this._panel.style.top  = startTop  + dy + 'px';
       this._clampPosition();
+      this._repositionConfigPanel();
     });
 
     document.addEventListener('mouseup', () => { dragging = false; });
@@ -923,6 +1140,7 @@ class PanelUI {
       this._panel.style.width  = newW + 'px';
       this._panel.style.height = newH + 'px';
       this._clampPosition();
+      this._repositionConfigPanel();
     });
 
     document.addEventListener('mouseup', () => { resizing = false; });
@@ -963,6 +1181,11 @@ class PanelUI {
     this._panel.classList.add('ba-cst-panel--hidden');
     this._btnHandle.setActive(false);
     this._cesiumUI.unregisterPanel(this._panel);
+    // Close config panel when main panel collapses
+    if (this._configPanel) {
+      this._configPanel.classList.add('ba-cst-config-panel--hidden');
+      if (this._configBtn) this._configBtn.classList.remove('ba-cst-config-btn--active');
+    }
   }
 
   /**
@@ -997,8 +1220,11 @@ class PanelUI {
       opt.textContent = _cstt('no_dataset');
       opt.disabled    = true;
       select.appendChild(opt);
+      this._activeTilesetData = null;
+      if (this._configBtn) this._configBtn.disabled = true;
       return;
     }
+    if (this._configBtn) this._configBtn.disabled = false;
     for (const td of tilesetDataList) {
       const opt = document.createElement('option');
       opt.value       = td.label;
@@ -1013,7 +1239,9 @@ class PanelUI {
       select.value = prevValue;
     }
     // Store list reference for onSelectChange
-    this._tilesetDataList = tilesetDataList;
+    this._tilesetDataList   = tilesetDataList;
+    this._activeTilesetData = activeTilesetData || null;
+    this._updateConfigPanel();
   }
 
   showLoading() {
@@ -1068,11 +1296,11 @@ class PanelUI {
   }
 
   _clearBody() {
-    // Remove everything except the treeView scroller (recycle it)
-    const children = Array.from(this._body.childNodes);
-    for (const child of children) {
-      if (this._treeView && child === this._treeView._scroller) continue;
-      this._body.removeChild(child);
+    // Remove all children unconditionally. showTree() re-attaches the
+    // treeView scroller when needed, so status/error messages are never
+    // obscured by a lingering scroller element.
+    while (this._body.firstChild) {
+      this._body.removeChild(this._body.firstChild);
     }
   }
 
@@ -1089,6 +1317,58 @@ class PanelUI {
     this.collapse();
   }
 
+  _toggleConfigPanel() {
+    if (!this._configPanel) return;
+    const hidden = this._configPanel.classList.toggle('ba-cst-config-panel--hidden');
+    this._configBtn.classList.toggle('ba-cst-config-btn--active', !hidden);
+    if (!hidden) this._repositionConfigPanel();
+  }
+
+  _repositionConfigPanel() {
+    if (!this._configPanel || this._configPanel.classList.contains('ba-cst-config-panel--hidden')) return;
+    const pRect = this._panel.getBoundingClientRect();
+    const cRect = this._container.getBoundingClientRect();
+    this._configPanel.style.left = (pRect.right - cRect.left + 6) + 'px';
+    this._configPanel.style.top  = (pRect.top  - cRect.top)       + 'px';
+  }
+
+  _onMsseChange() {
+    const v = parseInt(this._msseSlider.value, 10);
+    this._msseValue.textContent = v;
+    if (this._activeTilesetData) {
+      this._activeTilesetData.tileset.maximumScreenSpaceError = v;
+    }
+  }
+
+  _onMcobChange() {
+    if (!this._activeTilesetData) return;
+    const v = parseFloat(this._mcobSelect.value);
+    this._activeTilesetData.tileset.maximumCacheOverflowBytes = v;
+  }
+
+  _updateConfigPanel() {
+    if (!this._msseSlider) return;
+    const td = this._activeTilesetData;
+    if (!td) return;
+
+    // maximumScreenSpaceError
+    const rawMsse = td.tileset.maximumScreenSpaceError;
+    const msse    = rawMsse != null ? Math.min(32, Math.max(1, Math.round(rawMsse))) : 16;
+    this._msseSlider.value      = msse;
+    this._msseValue.textContent = msse;
+
+    // maximumCacheOverflowBytes — pick closest preset
+    const rawMcob  = td.tileset.maximumCacheOverflowBytes;
+    const presets  = [536870912, 1073741824, 2147483648, Number.MAX_VALUE];
+    let   bestIdx  = 0;
+    let   bestDiff = Infinity;
+    for (let i = 0; i < presets.length; i++) {
+      const diff = Math.abs(presets[i] - rawMcob);
+      if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+    }
+    this._mcobSelect.selectedIndex = bestIdx;
+  }
+
   _onSelectChange() {
     if (!this._tilesetDataList) return;
     const idx = this._select.selectedIndex;
@@ -1100,6 +1380,9 @@ class PanelUI {
   destroy() {
     if (this._treeView) this._treeView.destroy();
     if (this._btnHandle) this._btnHandle.remove();
+    if (this._configPanel && this._configPanel.parentNode) {
+      this._configPanel.parentNode.removeChild(this._configPanel);
+    }
     if (this._panel && this._panel.parentNode) {
       this._panel.parentNode.removeChild(this._panel);
     }
@@ -1187,14 +1470,17 @@ class SceneTree {
     if (this._tilesetDataMap.has(tileset)) return;
 
     const check = () => {
-      if (tileset.asset?.extras?.engine?.info !== true) return;
+      if (this._tilesetDataMap.has(tileset)) return;
 
       const td = new TilesetData(tileset, this._config.showInfoNodes);
+      td.hasSceneTree = tileset.asset?.extras?.engine?.info === true;
 
-      td._onLoadBind   = (tile) => _processTileFeatures(tile, (f) => td.onFeatureLoad(f));
-      td._onUnloadBind = (tile) => _processTileFeatures(tile, (f) => td.onFeatureUnload(f));
-      tileset.tileLoad.addEventListener(td._onLoadBind);
-      tileset.tileUnload.addEventListener(td._onUnloadBind);
+      if (td.hasSceneTree) {
+        td._onLoadBind   = (tile) => _processTileFeatures(tile, (f) => td.onFeatureLoad(f));
+        td._onUnloadBind = (tile) => _processTileFeatures(tile, (f) => td.onFeatureUnload(f));
+        tileset.tileLoad.addEventListener(td._onLoadBind);
+        tileset.tileUnload.addEventListener(td._onUnloadBind);
+      }
 
       this._tilesetDataMap.set(tileset, td);
       this._panelUI.updateDropdown(
@@ -1258,6 +1544,11 @@ class SceneTree {
   }
 
   async _loadAndRender(tilesetData) {
+    if (!tilesetData.hasSceneTree) {
+      this._panelUI.showStatus(_cstt('no_scene_tree'));
+      return;
+    }
+
     if (tilesetData.indexLoaded) {
       this._panelUI.showTree(tilesetData);
       return;
@@ -1558,10 +1849,29 @@ function _tilesetBasePath(tileset) {
 }
 
 function _tilesetUrlLabel(tileset) {
+  // Rule 1: prefer explicit title from asset extras
+  const title = tileset.asset?.extras?.title;
+  if (title && typeof title === 'string' && title.trim()) return title.trim();
+
+  // Rule 2: derive from URL
   const url      = tileset.resource?.url || tileset.url || '(unknown)';
   const cleanUrl = url.indexOf('?') >= 0 ? url.substring(0, url.indexOf('?')) : url;
-  const lastSlash = cleanUrl.lastIndexOf('/');
-  return lastSlash >= 0 ? cleanUrl.substring(lastSlash + 1) : cleanUrl;
+  const lastSlash  = cleanUrl.lastIndexOf('/');
+  const fileName   = lastSlash >= 0 ? cleanUrl.substring(lastSlash + 1) : cleanUrl;
+
+  if (fileName !== 'tileset.json') return fileName;
+
+  // File is named 'tileset.json' — use the parent path segment instead.
+  // If there is no parent path the URL root (domain or the string itself) is used.
+  if (lastSlash < 0) return fileName;          // pure relative with no slashes
+  const parentPath     = cleanUrl.substring(0, lastSlash);
+  const parentLastSlash = parentPath.lastIndexOf('/');
+  const parentSegment  = parentLastSlash >= 0
+    ? parentPath.substring(parentLastSlash + 1)  // normal parent dir name
+    : parentPath;                                 // no further slash: use whole parentPath (e.g. domain)
+  return (parentSegment && parentSegment !== '.' && parentSegment !== '..')
+    ? parentSegment
+    : fileName;
 }
 
 function _featureDbId(feature) {
